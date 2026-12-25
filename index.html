@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarkov Quest Map — alle mappen</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--panel2:#1f2630;--line:#2a323d;--text:#e6e9ee;--muted:#8b95a3;--acc:#e07b39}
+  *{box-sizing:border-box}
+  body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:32px 20px 60px}
+  h1{text-align:center;font-size:26px;letter-spacing:2px;margin:0 0 6px}
+  .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:34px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:1100px;margin:0 auto}
+  a.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;
+    text-decoration:none;color:var(--text);display:block;transition:.15s}
+  a.card:hover{background:var(--panel2);border-color:var(--acc);transform:translateY(-2px)}
+  .emo{font-size:30px}
+  .nm{font-size:17px;font-weight:600;margin:8px 0 4px}
+  .meta{color:var(--muted);font-size:12.5px}
+  footer{max-width:1100px;margin:44px auto 0;color:var(--muted);font-size:12px;text-align:center;line-height:1.7}
+  footer a{color:#7fb4e8;text-decoration:none}
+</style>
+</head>
+<body>
+  <h1>🗺️ TARKOV QUEST MAP</h1>
+  <div class="sub">Escape from Tarkov — alle questlocaties op alle mappen · pixel-nauwkeurig · NL</div>
+  <div class="grid" id="grid"></div>
+  <footer>
+    Kaartdata: <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noreferrer">tarkov-dev SVG maps</a> (Shebuka) ·
+    Questdata: tarkov.dev / TarkovTracker (MIT) · <a href="https://escapefromtarkov.fandom.com/wiki/Quests" target="_blank" rel="noreferrer">EFT Wiki</a><br>
+    Map CC BY-NC-SA 4.0 — niet-commercieel · Gebruik gerust, met credit.
+  </footer>
+<script src="data.js"></script>
+<script>
+"use strict";
+const M = window.TQMAPS;
+const grid = document.getElementById("grid");
+for(const id of M.order){
+  const m = M.maps[id];
+  const nq = m.quests.length;
+  const a = document.createElement("a");
+  a.className = "card"; a.href = "map.html?map=" + encodeURIComponent(id);
+  a.innerHTML = `<span class="emo">${m.e}</span>
+    <div class="nm">${m.n}</div>
+    <div class="meta">${nq} ${nq===1?"quest":"questen"} · ${m.floors.length} verdieping${m.floors.length===1?"":"s"}${m.extracts.length?` · ${m.extracts.length} exfil${m.extracts.length===1?"":"s"}`:""}</div>`;
+  grid.appendChild(a);
+}
+</script>
+</body>
+</html>

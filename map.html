@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarkov Quest Map — Escape from Tarkov</title>
+<style>
+  :root{
+    --bg:#14161a; --panel:#1c1f25; --panel2:#22262e; --line:#2e333c;
+    --text:#e8eaed; --muted:#9aa3af; --accent:#e07b39; --teal:#2dd4bf; --amber:#f5b942;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--text); display:flex; overflow:hidden;
+  }
+  /* ---------- Sidebar ---------- */
+  #sidebar{
+    width:340px; min-width:340px; height:100%; display:flex; flex-direction:column;
+    background:var(--panel); border-right:1px solid var(--line); z-index:30;
+  }
+  #sidebar header{padding:16px 16px 10px}
+  #sidebar h1{
+    font-size:20px; letter-spacing:2px; font-weight:800;
+    background:linear-gradient(90deg,#f0873f,#e04f39); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #sidebar .sub{font-size:12px; color:var(--muted); margin-top:2px}
+  #search{
+    margin:8px 16px; padding:9px 12px; border-radius:8px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--text); font-size:13px; width:calc(100% - 32px); outline:none;
+  }
+  #search:focus{border-color:var(--accent)}
+  #questlist{flex:1; overflow-y:auto; padding:4px 8px 16px}
+  .tgroup{margin:10px 8px 2px; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; display:flex; align-items:center; gap:8px}
+  .tgroup .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .qrow{
+    display:flex; align-items:center; gap:10px; padding:8px 10px; margin:2px 8px;
+    border-radius:8px; cursor:pointer; border:1px solid transparent;
+  }
+  .qrow:hover{background:var(--panel2)}
+  .qrow.active{background:var(--panel2); border-color:var(--accent)}
+  .qrow .qdot{width:10px; height:10px; border-radius:50%; flex-shrink:0}
+  .qrow .qname{flex:1; font-size:13px; font-weight:600; line-height:1.25}
+  .qrow .qmeta{font-size:11px; color:var(--muted); text-align:right; white-space:nowrap}
+  .qrow .kappa{color:#e3b341; font-weight:700}
+  #sidefoot{padding:10px 16px; border-top:1px solid var(--line); font-size:10.5px; color:var(--muted); line-height:1.5}
+  #sidefoot a{color:var(--muted)}
+  /* ---------- Map area ---------- */
+  #main{flex:1; position:relative; height:100%; overflow:hidden; background:#0e1013}
+  #viewport{position:absolute; inset:0; cursor:grab; overflow:hidden}
+  #viewport.dragging{cursor:grabbing}
+  #mapwrap{position:absolute; transform-origin:0 0; will-change:transform}
+  #mapwrap img{
+    position:absolute; left:0; top:0; width:2408px; height:2600px;
+    image-rendering:auto; user-select:none; -webkit-user-drag:none; pointer-events:none;
+    filter:saturate(1.05) contrast(1.02);
+  }
+  .layer{position:absolute; left:0; top:0; width:2408px; height:2600px; pointer-events:none}
+  /* pins */
+  .pin{
+    position:absolute; width:26px; height:26px; margin-left:-13px; margin-top:-26px;
+    transform:scale(calc(1/var(--s,1))); transform-origin:13px 26px;
+    border-radius:50% 50% 50% 4px; border:2px solid #fff; cursor:pointer; pointer-events:auto;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; box-shadow:0 2px 6px rgba(0,0,0,.6); transition:box-shadow .15s;
+  }
+  .pin:hover{z-index:999}
+  .pin .n{
+    position:absolute; top:-7px; right:-7px; background:#fff; color:#111; border-radius:9px;
+    font-size:10px; font-weight:800; padding:0 4px; line-height:14px; border:1px solid #999;
+  }
+  .pin.pulse{animation:pulse 1s ease-in-out infinite; z-index:998}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}
+    50%{box-shadow:0 0 0 12px rgba(255,255,255,0)}
+  }
+  /* POI labels */
+  .poi{
+    position:absolute; transform:translate(-50%,-50%) scale(calc(1/var(--s,1)));
+    font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+    color:#dfe6ee; text-shadow:0 1px 3px #000,0 0 6px #000; white-space:nowrap; pointer-events:none;
+  }
+  /* extracts */
+  .ex{
+    position:absolute; width:22px; height:22px; margin-left:-11px; margin-top:-11px;
+    transform:scale(calc(1/var(--s,1))); transform-origin:11px 11px; pointer-events:auto; cursor:default;
+  }
+  .ex .box{
+    width:22px;height:22px; background:var(--teal); border:2px solid #04322d; border-radius:4px;
+    transform:rotate(45deg); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 8px rgba(45,212,191,.5);
+  }
+  .ex .lbl{
+    position:absolute; left:16px; top:2px; font-size:10.5px; font-weight:700; white-space:nowrap;
+    color:var(--teal); text-shadow:0 1px 3px #000,0 0 5px #000;
+  }
+  /* transits */
+  .tr{
+    position:absolute; width:18px; height:18px; margin-left:-9px; margin-top:-9px;
+    transform:scale(calc(1/var(--s,1))); transform-origin:9px 9px;
+    background:var(--amber); border:2px solid #3d2c00; border-radius:3px; transform:scale(calc(1/var(--s,1))) rotate(45deg);
+    box-shadow:0 0 8px rgba(245,185,66,.5);
+  }
+  .tr .lbl{
+    position:absolute; left:14px; top:-2px; font-size:10.5px; font-weight:700; white-space:nowrap;
+    color:var(--amber); text-shadow:0 1px 3px #000,0 0 5px #000; transform:rotate(-45deg); transform-origin:left center;
+  }
+  /* popup */
+  #popup{
+    position:absolute; z-index:1000; width:290px; margin-left:-145px;
+    background:rgba(24,27,33,.97); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 8px 30px rgba(0,0,0,.7); font-size:12.5px; display:none;
+    transform:scale(calc(1/var(--s,1))); transform-origin:bottom center; pointer-events:auto;
+  }
+  #popup .ph{display:flex; align-items:center; gap:8px; padding:10px 12px 6px}
+  #popup .ph b{flex:1; font-size:13.5px; line-height:1.25}
+  #popup .close{cursor:pointer; color:var(--muted); font-size:16px; padding:2px 6px; border-radius:6px}
+  #popup .close:hover{background:var(--panel2); color:#fff}
+  #popup .pmeta{padding:0 12px 8px; display:flex; gap:6px; flex-wrap:wrap}
+  .chip{font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:10px; background:var(--panel2); color:var(--muted)}
+  .chip.tr{color:#111}
+  .chip.k{background:#3a2f0b; color:#e3b341}
+  #popup .objs{border-top:1px solid var(--line); padding:8px 12px 10px; display:flex; flex-direction:column; gap:7px; max-height:220px; overflow-y:auto}
+  .obj{display:flex; gap:8px; line-height:1.4}
+  .obj .ic{width:20px; text-align:center; flex-shrink:0}
+  .obj .opt{color:var(--muted); font-size:10.5px}
+  #popup .pw{padding:6px 12px 10px}
+  #popup .pw a{color:#7fb4e8; font-size:11.5px; text-decoration:none}
+  #popup .pw a:hover{text-decoration:underline}
+  /* topbar */
+  #topbar{
+    position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:40;
+    display:flex; gap:6px; align-items:center; background:rgba(24,27,33,.92);
+    border:1px solid var(--line); border-radius:12px; padding:6px; backdrop-filter:blur(6px);
+  }
+  .ftab{
+    padding:7px 13px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer;
+    color:var(--muted); border:none; background:transparent; white-space:nowrap;
+  }
+  .ftab:hover{color:var(--text)}
+  .ftab.active{background:var(--accent); color:#1a1207}
+  #layers{
+    position:absolute; top:12px; right:12px; z-index:40; background:rgba(24,27,33,.92);
+    border:1px solid var(--line); border-radius:12px; padding:8px 10px; backdrop-filter:blur(6px);
+    display:flex; flex-direction:column; gap:6px; font-size:12px;
+  }
+  #layers label{display:flex; align-items:center; gap:7px; cursor:pointer; color:var(--muted)}
+  #layers label:hover{color:var(--text)}
+  #layers input{accent-color:var(--accent)}
+  #zoomctl{
+    position:absolute; bottom:16px; right:12px; z-index:40; display:flex; flex-direction:column; gap:6px;
+  }
+  #zoomctl button{
+    width:36px; height:36px; border-radius:9px; border:1px solid var(--line);
+    background:rgba(24,27,33,.92); color:var(--text); font-size:17px; cursor:pointer;
+  }
+  #zoomctl button:hover{background:var(--panel2)}
+  #hint{
+    position:absolute; bottom:16px; left:14px; z-index:40; font-size:11px; color:var(--muted);
+    background:rgba(24,27,33,.8); padding:6px 10px; border-radius:8px; border:1px solid var(--line);
+  }
+  ::-webkit-scrollbar{width:9px}
+  ::-webkit-scrollbar-thumb{background:#333a44; border-radius:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+<style>
+  #home{position:absolute; top:10px; left:10px; z-index:40; background:var(--panel); border:1px solid var(--line);
+    color:var(--text); text-decoration:none; font-size:12px; padding:6px 12px; border-radius:8px}
+  #home:hover{background:var(--panel2); color:#fff}
+</style>
+</head>
+<body>
+  <a id="home" href="index.html">← Alle mappen</a>
+  <aside id="sidebar">
+    <header>
+      <h1 id="h1">QUEST MAP</h1>
+      <div class="sub" id="sub"></div>
+    </header>
+    <input id="search" type="text" placeholder="Zoek een quest… (bv. Chemist, Scout, Dragnet)">
+    <div id="questlist"></div>
+    <div id="sidefoot">
+      Kaartdata: <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noreferrer">tarkov-dev SVG maps</a> (Shebuka) · Questdata: tarkov.dev / TarkovTracker ·
+      <a href="index.html">Alle mappen</a>.<br>
+      Map CC BY-NC-SA 4.0 — niet-commercieel. Gebruik gerust, met credit. 🗺️
+    </div>
+  </aside>
+  <div id="main">
+    <div id="viewport">
+      <div id="mapwrap" style="--s:1">
+        <img id="floorimg" src="" alt="kaart" draggable="false">
+        <div class="layer" id="l-pois"></div>
+        <div class="layer" id="l-ex"></div>
+        <div class="layer" id="l-tr"></div>
+        <div class="layer" id="l-pins"></div>
+        <div id="popup"></div>
+      </div>
+    </div>
+    <div id="topbar"><span id="floors"></span></div>
+    <div id="layers">
+      <label><input type="checkbox" id="ly-pins" checked> Quest-pins</label>
+      <label><input type="checkbox" id="ly-ex" checked> Extractpunten</label>
+      <label><input type="checkbox" id="ly-tr" checked> Transits</label>
+      <label><input type="checkbox" id="ly-pois" checked> Pleknamen</label>
+    </div>
+    <div id="zoomctl">
+      <button id="zin" title="Inzoomen">+</button>
+      <button id="zout" title="Uitzoomen">−</button>
+      <button id="zfit" title="Volledige kaart">⛶</button>
+    </div>
+    <div id="hint">Sleep = verschuiven · Scroll = zoomen · Klik een pin voor questdetails</div>
+  </div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const TRADER_COLORS = {
+  "Prapor":"#7fa650", "Therapist":"#d9b64a", "Jaeger":"#b07d4f", "Peacekeeper":"#5b9dd9",
+  "Skier":"#e07b39", "Mechanic":"#4ecb8f", "Ragman":"#66c7d4", "Fence":"#a97fd6",
+  "Ref":"#9aa3af", "BTR Driver":"#8d97a3", "Story":"#d95b7f"
+};
+const TYPE_ICON = {
+  findQuestItem:"🧪", giveQuestItem:"📦", extract:"🚪", shoot:"💀", visit:"👁️", mark:"📍",
+  plantItem:"📷", plantQuestItem:"📷", findItem:"🎒", giveItem:"📦"
+};
+const TYPE_NL = {
+  findQuestItem:"Zoek & meenemen", giveQuestItem:"Drag af", extract:"Exfil", shoot:"Vernicht",
+  visit:"Locatie bekijken", mark:"Markeer", plantItem:"Placeer", plantQuestItem:"Berg op",
+  findItem:"Vind in raid", giveItem:"Drag af"
+};
+const POI_NL = {
+  "Office Building":"Kantoorgebouw","Main Office":"Hoofdkantoor","Locked Office":"Op slot kantoor",
+  "North Stairs":"Noord-trap","South Stairs":"Zuid-trap","Sky Bridge":"Sky bridge","Connector":"Connector",
+  "Locker Rooms":"Kleedkamers","Sinks":"Wasbakken","Hole":"Gat","Platform":"Perron","Servers":"Serverruimte",
+  "Med Tent":"Med-tent","Silos":"Silovaten","Heli Crash":"Helicrash","Pit":"Put",
+  "Underground Stash":"Ondergrondse stash","Scav Bunker":"Scav-bunker","Blue Containers":"Blauwe containers",
+  "Wood Room":"Houtkamer","Glass Hall":"Glazen hal","Boilers":"Ketelruimte","Pumping Station":"Pompstation",
+  "East Halls":"Oostelijke gangen","Forklifts":"Stackers","Rafters":"Dakbalken"
+};
+
+/* ---------- NL-vertaling van objective-teksten ---------- */
+const NL_EXACT = {
+  "Take a sample of the chemicals from the damaged tank container on Factory":"Neem een monster van de chemicaliën uit de beschadigde tankcontainer op Factory",
+  "Hand over the collected sample":"Drag het verzamelde monster af",
+  "Survive and extract from Factory through the Courtyard Gate":"Overleef en extraher via de Courtyard Gate op Factory",
+  "Eliminate any target with headshots using a Steyr AUG on Factory":"Schakel willekeurige doelen uit met headshots met een Steyr AUG op Factory",
+  "Locate and obtain the chemical syringe on Factory":"Zoek en pak de chemische spuit op Factory",
+  "Hand over the syringe":"Drag de spuit af",
+  "Locate and obtain the chemical container at the TerraGroup warehouse on Factory":"Zoek en pak de chemische container bij de TerraGroup-opslag op Factory",
+  "Hand over the chemical container":"Drag de chemische container af",
+  "Locate a good tripwire installation spot in the breach room on Factory":"Zoek een goede plek voor een tripwire in de breach room op Factory",
+  "Locate a good tripwire installation spot at the three-story dorm stairs on Customs":"Zoek een goede plek voor een tripwire bij de 3-laagse dorm-trap op Customs",
+  "Eliminate Scavs while suffering from the Pain status effect":"Schakel Scavs uit terwijl je de status “Pain” hebt",
+  "Eliminate Scavs while using a Steyr AUG on any location":"Schakel Scavs uit met een Steyr AUG op een willekeurige locatie",
+  "Eliminate PMC operatives while wearing 6B43 body armor and Kiver-M helmet on Factory":"Schakel PMC'ers uit terwijl je 6B43 body armor en een Kiver-M helm draagt op Factory",
+  "Locate and mark any of the heat exchangers with an MS2000 Marker on Factory":"Zoek en markeer een van de warmtewisselaars met een MS2000 Marker op Factory",
+  "Install a WI-FI Camera in the room where the firefighter burned the books to become happy on Factory":"Plaats een WI-FI camera in de kamer waar de brandweerman zijn boeken verbrandde om gelukkig te worden op Factory",
+  "Install a WI-FI Camera at the place where some valve technicians couldn't finish their third project on Factory":"Plaats een WI-FI camera bij de plek waar een paar klep-technici hun derde project niet afkregen op Factory",
+  "Install a WI-FI Camera at the dangerous Russian chocolate beauty on Factory":"Plaats een WI-FI camera bij de gevaarlijke “Russische chocoladeschoonheid” op Factory",
+  "Install a WI-FI Camera in the conspiracy theorist's room on Factory":"Plaats een WI-FI camera in de kamer van de complotdenker op Factory",
+  "Install a WI-FI Camera near where someone thought he'd get transported to the magic school on Factory":"Plaats een WI-FI camera bij de plek waar iemand dacht naar de toverschool getransporteerd te worden op Factory",
+  "Install a WI-FI Camera at the mother of all strategy games on Factory":"Plaats een WI-FI camera bij de mother of all strategy games op Factory",
+  "Install a WI-FI Camera at the stairway to the skies on Factory":"Plaats een WI-FI camera bij de “stairway to the skies” op Factory",
+  "Stash any Gunpowder in the designated spot":"Berg een willekeurig buskruit op de aangewezen plek",
+  "Stash the blood sample in Sanitar's office in The Lab":"Berg het bloedmonster op in Sanitar's kantoor in The Lab",
+  "Locate the dead worker and take their blood sample on Factory":"Zoek de dode werker en neem zijn bloedmonster af op Factory",
+  "Hand over the found in raid item: LEDX Skin Transilluminator":"Drag het found-in-raid item af: LEDX Skin Transilluminator",
+  "Locate and neutralize Priest":"Zoek en schakel Priest uit",
+  "Eliminate Scavs":"Schakel Scavs uit",
+  "Eliminate any target":"Schakel willekeurige doelen uit",
+  "Survive and extract from The Lab":"Overleef en extraher van The Lab",
+  "Hand over the item: Dogtag BEAR or Dogtag USEC":"Drag het item af: Dogtag BEAR of Dogtag USEC",
+  "Hand over the AK-74":"Drag de AK-74 af",
+  "Hand over the M4A1":"Drag de M4A1 af",
+  "Hand over the pistols":"Drag de pistolen af"
+};
+function nl(desc){
+  if(NL_EXACT[desc]) return NL_EXACT[desc];
+  let m;
+  if((m=desc.match(/^Install a WI-FI Camera (?:at|on|in|by) (.+) on ([A-Za-z ]+)$/)))
+    return "Plaats een WI-FI camera bij "+m[1]+" op "+m[2];
+  if((m=desc.match(/^Stash a (.+) figurine at Prapor's WI-FI Camera on (.+)$/)))
+    return "Berg een "+m[1]+"-figuur op bij Prapor's WI-FI camera op "+m[2];
+  if((m=desc.match(/^Eliminate Scavs with melee weapons on (.+)$/)))
+    return "Schakel Scavs uit met melee-wapens op "+m[1];
+  if((m=desc.match(/^Eliminate PMC operatives on (.+)$/)))
+    return "Schakel PMC'ers uit op "+m[1];
+  if((m=desc.match(/^Eliminate PMC operatives with (.+)$/)))
+    return "Schakel PMC'ers uit met "+m[1];
+  if((m=desc.match(/^Eliminate Scavs with (.+)$/)))
+    return "Schakel Scavs uit met "+m[1];
+  if((m=desc.match(/^Survive and extract from (.+) with the "Survived" exit status$/)))
+    return "Overleef en extraher van "+m[1]+" met exit-status “Survived”";
+  if((m=desc.match(/^Hand over any (.+) figurine$/)))
+    return "Drag een willekeurige "+m[1]+"-figuur af";
+  if((m=desc.match(/^Find the item in raid: any (.+)$/)))
+    return "Vind in raid: een willekeurige "+m[1];
+  if((m=desc.match(/^Find the item in raid: (.+)$/)))
+    return "Vind in raid: "+m[1];
+  if((m=desc.match(/^Locate and neutralize any Boss \(excluding (.+)\) while using any Goons Edition tactical rig$/)))
+    return "Schakel een willekeurige Boss uit (behalve "+m[1]+") met een Goons Edition tactical rig";
+  if((m=desc.match(/^Locate and neutralize any Boss$/)))
+    return "Zoek en schakel een willekeurige Boss uit";
+  if((m=desc.match(/^Hand over the (.+)$/)))
+    return "Drag "+m[1]+" af";
+  if((m=desc.match(/^Locate the ritual spot on (.+)$/)))
+    return "Locatie van het ritual op "+m[1];
+  if((m=desc.match(/^Stash a (.+) at the ritual spot$/)))
+    return "Berg een "+m[1]+" op bij de ritual plek";
+  if((m=desc.match(/^Locate the drop spot on (.+)$/)))
+    return "Locatie van de drop-plek op "+m[1];
+  return desc;
+}
+
+/* ---------- data adapter ---------- */
+const M = window.TQMAPS;
+let mid = new URLSearchParams(location.search).get("map");
+if(!M.maps[mid]) mid = M.order[0];
+const MD = M.maps[mid];
+const D = {
+  quests: MD.quests.map(q=>({id:q.id,name:q.n,trader:q.t,minLevel:q.lv,kappa:q.k,wiki:q.w,
+    objectives:q.o.map(o=>({type:o.ty,desc:o.d,count:o.c,optional:o.o,
+      locations:(o.locs||[]).map(l=>({floor:l[0],x:l[1],y:l[2]}))}))})),
+  extracts: MD.extracts.map(e=>({name:e.n,faction:e.f,floor:e.fl,x:e.x,y:e.y})),
+  transits: MD.transits.map(t=>({name:t.n,floor:t.fl,x:t.x,y:t.y})),
+  pois: MD.pois||[]
+};
+const MW = MD.w, MH = MD.h;
+const IMG = {}; MD.floors.forEach(f=>IMG[f.id]=f.file);
+const FLOOR_RANGE = {Basement:[-1e4,-1],Ground_Floor:[-1,3],Second_Floor:[3,6],Third_Floor:[6,1e4]};
+const FR = (mid==="factory") ? FLOOR_RANGE : null;
+const _g = MD.floors.find(f=>/^Ground/.test(f.id))
+          || MD.floors.find(f=>f.id==="0")
+          || MD.floors[0];
+let floor = _g.id;
+/* als de default-vloer leeg is: kies de vloer met de meeste locaties */
+{
+  const cnt = {};
+  for(const q of D.quests) for(const o of q.objectives) for(const l of o.locations) cnt[l.floor]=(cnt[l.floor]||0)+1;
+  if(!cnt[floor]){
+    let best=null, bn=0;
+    for(const f of MD.floors){ const n=cnt[f.id]||0; if(n>bn){bn=n;best=f.id;} }
+    if(best) floor = best;
+  }
+}
+
+/* ---------- header & floor tabs ---------- */
+document.title = MD.n+" — Tarkov Quest Map";
+document.getElementById("h1").textContent = MD.e+" "+MD.n.toUpperCase()+" · QUEST MAP";
+document.getElementById("sub").innerHTML =
+  "Escape from Tarkov — questlocaties op één kaart<br>"+
+  D.quests.length+" questen · "+MD.floors.length+" verdieping"+(MD.floors.length===1?"":"s")+" · pixel-nauwkeurig";
+const ftabWrap = document.getElementById("floors");
+function fLabel(id){ return MD.floors.find(f=>f.id===id).label.replace(/^Deck (\d+)$/,'Diek $1'); }
+function fIcon(id){
+  if(/Under|Basement/i.test(id)) return "🕳";
+  if(/Ground/i.test(id)) return "⬛";
+  return "⬜";
+}
+for(const f of MD.floors){
+  const b = document.createElement("button");
+  b.className = "ftab"+(f.id===floor?" active":"");
+  b.dataset.floor = f.id;
+  b.textContent = fIcon(f.id)+" "+fLabel(f.id);
+  b.addEventListener("click", ()=>setFloor(f.id));
+  ftabWrap.appendChild(b);
+}
+/* ---------- state ---------- */
+let scale = 0.5, tx = 0, ty = 0;
+let selectedQuest = null;
+const $ = id => document.getElementById(id);
+const vp = $("viewport"), wrap = $("mapwrap");
+
+/* ---------- pin grouping ---------- */
+function pinsForFloor(f){
+  const groups = {};
+  for(const q of D.quests){
+    for(const o of q.objectives){
+      for(const l of o.locations){
+        if(l.floor !== f) continue;
+        const key = Math.round(l.x/28)+"_"+Math.round(l.y/28);
+        if(!groups[key]) groups[key] = {x:l.x, y:l.y, items:[]};
+        groups[key].items.push({q, o});
+      }
+    }
+  }
+  return Object.values(groups);
+}
+
+/* ---------- rendering ---------- */
+function applyTransform(){
+  wrap.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+  wrap.style.setProperty("--s", scale);
+}
+function clampPan(){
+  const r = vp.getBoundingClientRect();
+  const w = MW*scale, h = MH*scale;
+  tx = Math.min(r.width*0.75, Math.max(r.width*0.25 - w, tx));
+  ty = Math.min(r.height*0.75, Math.max(r.height*0.25 - h, ty));
+}
+function fitAll(){
+  const r = vp.getBoundingClientRect();
+  scale = Math.min(r.width/MW, r.height/MH)*0.96;
+  tx = (r.width - MW*scale)/2; ty = (r.height - MH*scale)/2;
+  applyTransform();
+}
+function centerOn(x, y, s){
+  const r = vp.getBoundingClientRect();
+  if(s) scale = s;
+  tx = r.width/2 - x*scale; ty = r.height/2 - y*scale;
+  clampPan(); applyTransform();
+}
+function renderPins(){
+  const layer = $("l-pins"); layer.innerHTML = "";
+  $("popup").style.display = "none";
+  if(!$("ly-pins").checked) return;
+  for(const g of pinsForFloor(floor)){
+    const col = TRADER_COLORS[g.items[0].q.trader] || "#888";
+    const el = document.createElement("div");
+    el.className = "pin" + (g.items.some(i=>i.q.id===selectedQuest) ? " pulse":"");
+    el.style.left = g.x+"px"; el.style.top = g.y+"px";
+    el.style.background = col;
+    el.textContent = TYPE_ICON[g.items[0].o.type] || "❗";
+    if(g.items.length > 1){
+      const n = document.createElement("span"); n.className="n"; n.textContent = g.items.length;
+      el.appendChild(n);
+    }
+    el.addEventListener("click", ev => { ev.stopPropagation(); openPopup(g, el); });
+    layer.appendChild(el);
+    g._el = el;
+  }
+}
+function openPopup(g, el){
+  const popup = $("popup");
+  const qnames = g.items.map(i=>i.q.name);
+  let html = `<div class="ph"><b>${qnames.join("<br>")} </b><span class="close" onclick="closePopup()">✕</span></div><div class="pmeta">`;
+  for(const t of [...new Set(g.items.map(i=>i.q.trader))])
+    html += `<span class="chip tr" style="background:${TRADER_COLORS[t]||'#888'}">${t}</span>`;
+  const lv = Math.max(...g.items.map(i=>i.q.minLevel||1));
+  html += `<span class="chip">Lv. ${lv}+</span>`;
+  if(g.items.some(i=>i.q.kappa)) html += `<span class="chip k">★ Kappa</span>`;
+  html += `</div><div class="objs">`;
+  for(const {q,o} of g.items){
+    html += `<div class="obj"><span class="ic">${TYPE_ICON[o.type]||"❗"}</span><span>${nl(o.desc)}${o.count>1?` <b>×${o.count}</b>`:""}${o.optional?' <span class="opt">(optioneel)</span>':""}<br><span style="color:var(--muted);font-size:11px">${q.name}</span></span></div>`;
+  }
+  html += `</div><div class="pw"><a href="${g.items[0].q.wiki}" target="_blank" rel="noreferrer">📖 Wiki: ${g.items[0].q.name}</a></div>`;
+  popup.innerHTML = html;
+  popup.style.left = g.x+"px";
+  popup.style.top = (g.y + 8)+"px";
+  popup.style.display = "block";
+  popup.style.transformOrigin = "center top";
+}
+window.closePopup = function(){ $("popup").style.display = "none"; };
+
+function poiFloorVisible(p, f){
+  if(!FR) return true;
+  if(!FR[f]) return false;
+  const [r0,r1] = FR[f];
+  const bt = p.bottom===undefined||p.bottom===null ? -1 : p.bottom;
+  const t = p.top===undefined||p.top===null ? 1e4 : p.top;
+  if(f === "Basement") return bt <= -2;
+  if(f === "Ground_Floor") return bt < 3 && t >= -1;
+  return t >= r0 && bt < r1 + (r0===3?0:1);
+}
+function renderStatic(){
+  const lp = $("l-pois"); lp.innerHTML = "";
+  if($("ly-pois").checked){
+    for(const p of D.pois){
+      if(!poiFloorVisible(p, floor)) continue;
+      const el = document.createElement("div");
+      el.className = "poi"; el.textContent = POI_NL[p.text] || p.text;
+      el.style.left = p.x+"px"; el.style.top = p.y+"px";
+      lp.appendChild(el);
+    }
+  }
+  const le = $("l-ex"); le.innerHTML = "";
+  if($("ly-ex").checked){
+    for(const e of D.extracts){
+      if(e.floor !== floor) continue;
+      const el = document.createElement("div");
+      el.className = "ex"; el.style.left = e.x+"px"; el.style.top = e.y+"px";
+      el.innerHTML = `<div class="box"></div><div class="lbl">${e.name}${e.faction==="scav"?" (S)":""}</div>`;
+      el.title = "Extract: "+e.name+" ("+(e.faction==="pmc"?"PMC":e.faction)+")";
+      le.appendChild(el);
+    }
+  }
+  const lt = $("l-tr"); lt.innerHTML = "";
+  if($("ly-tr").checked){
+    for(const t of D.transits){
+      if(t.floor !== floor) continue;
+      const el = document.createElement("div");
+      el.className = "tr"; el.style.left = t.x+"px"; el.style.top = t.y+"px";
+      el.innerHTML = `<div class="lbl">${t.name.replace("Transit to ","→ ")}</div>`;
+      lt.appendChild(el);
+    }
+  }
+}
+function setFloor(f){
+  floor = f;
+  $("floorimg").src = IMG[f];
+  document.querySelectorAll(".ftab").forEach(b=>b.classList.toggle("active", b.dataset.floor===f));
+  renderStatic(); renderPins();
+}
+/* ---------- sidebar ---------- */
+function renderSidebar(filter){
+  const list = $("questlist"); list.innerHTML = "";
+  const fl = (filter||"").toLowerCase();
+  const byTrader = {};
+  for(const q of D.quests){
+    if(fl && !q.name.toLowerCase().includes(fl)
+       && !(q.objectives||[]).some(o=>(o.desc||"").toLowerCase().includes(fl))) continue;
+    (byTrader[q.trader] = byTrader[q.trader]||[]).push(q);
+  }
+  const order = Object.keys(byTrader).sort((a,b)=>(byTrader[b].length - byTrader[a].length));
+  for(const t of order){
+    const g = document.createElement("div");
+    g.className = "tgroup";
+    g.innerHTML = `<span class="dot" style="background:${TRADER_COLORS[t]||'#888'}"></span>${t} · ${byTrader[t].length}`;
+    list.appendChild(g);
+    for(const q of byTrader[t].sort((a,b)=>a.name.localeCompare(b.name))){
+      const row = document.createElement("div");
+      row.className = "qrow"+(q.id===selectedQuest?" active":"");
+      const nLocs = q.objectives.reduce((s,o)=>s+o.locations.length,0);
+      row.innerHTML = `<span class="qdot" style="background:${TRADER_COLORS[t]||'#888'}"></span>
+        <span class="qname">${q.name}</span>
+        <span class="qmeta">${q.kappa?'<span class="kappa">★</span> ':""}Lv ${q.minLevel??"?"}${nLocs?` · ${nLocs}📍`:""}</span>`;
+      row.addEventListener("click", ()=>selectQuest(q));
+      list.appendChild(row);
+    }
+  }
+  if(!list.children.length)
+    list.innerHTML = `<div style="padding:20px;color:var(--muted);text-align:center">Geen questen gevonden</div>`;
+}
+function selectQuest(q){
+  selectedQuest = (selectedQuest===q.id) ? null : q.id;
+  renderSidebar($("search").value);
+  if(!selectedQuest){ renderPins(); return; }
+  let locs = [];
+  for(const o of q.objectives) for(const l of o.locations) locs.push(l);
+  if(locs.length){
+    setFloor(locs[0].floor);
+    const xs = locs.map(l=>l.x), ys = locs.map(l=>l.y);
+    const cx = xs.reduce((a,b)=>a+b,0)/xs.length, cy = ys.reduce((a,b)=>a+b,0)/ys.length;
+    const r = vp.getBoundingClientRect();
+    const spread = Math.max(...xs)-Math.min(...xs), spreadY = Math.max(...ys)-Math.min(...ys);
+    const s = Math.min(2.2, Math.max(0.7, Math.min(r.width/(spread+400), r.height/(spreadY+400))));
+    centerOn(cx, cy, Math.max(scale*0.9, s>scale? Math.min(scale*1.6, s): scale));
+    setTimeout(()=>{
+      const pins = pinsForFloor(floor);
+      const g = pins.find(g=>g.items.some(i=>i.q.id===q.id));
+      if(g) openPopup(g, g._el);
+    }, 30);
+  }
+  renderPins();
+}
+
+/* ---------- events ---------- */
+$("search").addEventListener("input", e=>renderSidebar(e.target.value));
+["ly-pins","ly-ex","ly-tr","ly-pois"].forEach(id=>$(id).addEventListener("change", ()=>{renderStatic(); renderPins();}));
+$("zin").addEventListener("click", ()=>zoomBy(1.3));
+$("zout").addEventListener("click", ()=>zoomBy(1/1.3));
+$("zfit").addEventListener("click", fitAll);
+function zoomBy(f, cx, cy){
+  const r = vp.getBoundingClientRect();
+  if(cx===undefined){ cx = r.width/2; cy = r.height/2; }
+  const ns = Math.min(6, Math.max(0.18, scale*f));
+  tx = cx - (cx - tx)*(ns/scale);
+  ty = cy - (cy - ty)*(ns/scale);
+  scale = ns; clampPan(); applyTransform();
+}
+vp.addEventListener("wheel", e=>{
+  e.preventDefault();
+  const r = vp.getBoundingClientRect();
+  zoomBy(e.deltaY<0?1.18:1/1.18, e.clientX-r.left, e.clientY-r.top);
+}, {passive:false});
+let drag = null;
+vp.addEventListener("pointerdown", e=>{
+  if(e.target.closest(".pin")||e.target.closest("#popup")) return;
+  drag = {x:e.clientX, y:e.clientY, tx, ty};
+  vp.classList.add("dragging"); vp.setPointerCapture(e.pointerId);
+});
+vp.addEventListener("pointermove", e=>{
+  if(!drag) return;
+  tx = drag.tx + (e.clientX-drag.x); ty = drag.ty + (e.clientY-drag.y);
+  clampPan(); applyTransform();
+});
+vp.addEventListener("pointerup", ()=>{ drag=null; vp.classList.remove("dragging"); });
+vp.addEventListener("click", e=>{ if(!e.target.closest(".pin")&&!e.target.closest("#popup")) closePopup(); });
+
+/* ---------- init ---------- */
+$("floorimg").src = IMG[floor];
+renderSidebar("");
+renderStatic();
+renderPins();
+window.addEventListener("resize", ()=>{ clampPan(); applyTransform(); });
+fitAll();
+</script>
