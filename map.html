@@ -164,6 +164,59 @@
   ::-webkit-scrollbar-thumb{background:#333a44; border-radius:5px}
   ::-webkit-scrollbar-track{background:transparent}
 </style>
+
+  /* account / status */
+  #acctbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+  #acct-btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:11px;
+    padding:4px 10px;border-radius:8px;cursor:pointer}
+  #acct-btn:hover{background:#2c3340;color:#fff}
+  #acct-name{font-size:11px;color:var(--muted)}
+  #statuschips{display:none;flex-wrap:wrap;gap:5px;padding:8px 12px 0}
+  #statuschips.on{display:flex}
+  .schip{font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);
+    color:var(--muted);cursor:pointer;background:transparent}
+  .schip:hover{color:var(--text)}
+  .schip.on{background:var(--accent,#e8a33d);color:#1a1a1a;border-color:transparent;font-weight:600}
+  #planner{display:none;margin:8px 12px 0;padding:9px 11px;border:1px solid var(--line);
+    border-radius:10px;background:linear-gradient(135deg,rgba(232,163,61,.09),rgba(232,163,61,.02));font-size:12px}
+  #planner.on{display:block}
+  #planner b{color:var(--accent,#e8a33d)}
+  .pl-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;cursor:pointer;border-radius:6px}
+  .pl-row:hover{background:rgba(255,255,255,.05)}
+  .pl-row .pl-t{color:var(--muted);font-size:10.5px;white-space:nowrap}
+  .stic{margin-right:4px;font-size:10px}
+  .qrow.st-done .qname{text-decoration:line-through;color:var(--muted)}
+  .qrow.st-failed .qname{color:#e06c6c}
+  .qrow.st-avail{border-left:3px solid var(--accent,#e8a33d)}
+  .pin.st-done{opacity:.45;filter:saturate(.4)}
+  .pin.st-failed{outline:2px solid #e06c6c}
+  .pin.st-avail{outline:2px solid var(--accent,#e8a33d);box-shadow:0 0 10px rgba(232,163,61,.55)}
+  .pin.st-locked{opacity:.3}
+  .nhead{font-size:11px;color:var(--accent,#e8a33d);margin:7px 0 3px;font-weight:600}
+  .need{font-size:12px;padding:2px 0;display:flex;gap:6px;align-items:baseline}
+  /* modal */
+  #acct-modal{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);
+    align-items:center;justify-content:center}
+  #acct-modal.on{display:flex}
+  .am-box{width:min(430px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .am-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .am-head .close{cursor:pointer;color:var(--muted)}
+  .am-head .close:hover{color:#fff}
+  .am-body{padding:14px 16px}
+  .am-body p{font-size:12.5px;color:var(--muted);margin:0 0 9px;line-height:1.5}
+  .am-note{font-size:11px!important}
+  #acct-token{width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);
+    color:var(--text);border-radius:8px;padding:8px 10px;font-size:12px;font-family:monospace}
+  #acct-msg{font-size:11.5px;min-height:16px;margin:6px 0}
+  #acct-msg.err{color:#e06c6c}
+  #acct-msg.ok{color:#7ec97e}
+  .am-btns{display:flex;gap:8px}
+  .am-btns button{border:none;border-radius:8px;padding:7px 14px;font-size:12px;cursor:pointer;
+    background:var(--accent,#e8a33d);color:#1a1a1a;font-weight:600}
+  .am-btns button.sec{background:var(--panel2);color:var(--text);font-weight:400}
+  .am-btns button.sec:hover{background:#2c3340}
+  .am-btns button.danger:hover{background:#5a2b2b;color:#ffb3b3}
 <style>
   #home{position:absolute; top:10px; left:10px; z-index:40; background:var(--panel); border:1px solid var(--line);
     color:var(--text); text-decoration:none; font-size:12px; padding:6px 12px; border-radius:8px}
@@ -176,8 +229,11 @@
     <header>
       <h1 id="h1">QUEST MAP</h1>
       <div class="sub" id="sub"></div>
+      <div id="acctbar"><button id="acct-btn">🔗 Account</button><span id="acct-name"></span></div>
     </header>
     <input id="search" type="text" placeholder="Zoek een quest… (bv. Chemist, Scout, Dragnet)">
+    <div id="statuschips"></div>
+    <div id="planner"></div>
     <div id="questlist"></div>
     <div id="sidefoot">
       Kaartdata: <a href="https://github.com/the-hideout/tarkov-dev-svg-maps" target="_blank" rel="noreferrer">tarkov-dev SVG maps</a> (Shebuka) · Questdata: tarkov.dev / TarkovTracker ·
@@ -209,6 +265,22 @@
       <button id="zfit" title="Volledige kaart">⛶</button>
     </div>
     <div id="hint">Sleep = verschuiven · Scroll = zoomen · Klik een pin voor questdetails</div>
+  </div>
+  <div id="acct-modal">
+    <div class="am-box">
+      <div class="am-head"><b>🔗 TarkovTracker-account</b><span class="close" id="acct-close">✕</span></div>
+      <div class="am-body">
+        <p>Koppel je <a href="https://tarkovtracker.org" target="_blank" rel="noreferrer">tarkovtracker.org</a>-account om queststatus op de kaart te zien. Maak een token bij <b>Settings → API Tokens</b> (lees-rechten). Let op: <b>.io-tokens werken niet</b> — gebruik de nieuwe site.</p>
+        <p class="am-note">Het token blijft in jouw browser (localStorage) en wordt alleen naar api.tarkovtracker.org gestuurd.</p>
+        <input id="acct-token" type="text" placeholder="Plak je API-token hier…" spellcheck="false">
+        <div id="acct-msg"></div>
+        <div class="am-btns">
+          <button id="acct-save">Opslaan</button>
+          <button id="acct-refresh" class="sec">🔄 Ververs</button>
+          <button id="acct-out" class="sec danger">Uitloggen</button>
+        </div>
+      </div>
+    </div>
   </div>
 <script src="data.js"></script>
 <script>
@@ -317,7 +389,7 @@ let mid = new URLSearchParams(location.search).get("map");
 if(!M.maps[mid]) mid = M.order[0];
 const MD = M.maps[mid];
 const D = {
-  quests: MD.quests.map(q=>({id:q.id,name:q.n,trader:q.t,minLevel:q.lv,kappa:q.k,wiki:q.w,
+  quests: MD.quests.map(q=>({id:q.id,name:q.n,trader:q.t,minLevel:q.lv,kappa:q.k,wiki:q.w,need:q.nd||[],
     objectives:q.o.map(o=>({type:o.ty,desc:o.d,count:o.c,optional:o.o,
       locations:(o.locs||[]).map(l=>({floor:l[0],x:l[1],y:l[2]}))}))})),
   extracts: MD.extracts.map(e=>({name:e.n,faction:e.f,floor:e.fl,x:e.x,y:e.y})),
@@ -374,6 +446,7 @@ const vp = $("viewport"), wrap = $("mapwrap");
 function pinsForFloor(f){
   const groups = {};
   for(const q of D.quests){
+    if(!statusMatch(q)) continue;
     for(const o of q.objectives){
       for(const l of o.locations){
         if(l.floor !== f) continue;
@@ -385,7 +458,138 @@ function pinsForFloor(f){
   }
   return Object.values(groups);
 }
+/* ---------- TarkovTracker account ---------- */
+const TQ_TOK = "tqm-tt-token", TQ_PROG = "tqm-tt-prog", TQ_TTL = 15*60*1000;
+let QSTAT = null;              // Map questId -> {c,a,f}
+let STATUS_FILTER = null;      // null | 'avail' | 'active' | 'done' | 'failed'
 
+function qStatus(q){
+  if(!QSTAT) return "none";
+  const t = QSTAT.get(q.id);
+  if(!t) return "none";
+  if(t.c) return "done";
+  if(t.f) return "failed";
+  if(t.a) return "avail";
+  return "locked";
+}
+function statusMatch(q){
+  if(!STATUS_FILTER) return true;
+  const s = qStatus(q);
+  if(STATUS_FILTER==="avail")  return s==="avail";
+  if(STATUS_FILTER==="active") return s==="avail"||s==="locked";
+  return s===STATUS_FILTER;
+}
+function applyProg(data){
+  QSTAT = new Map();
+  for(const t of (data&&data.tasksProgress)||[])
+    QSTAT.set(t.id, {c:!!t.complete, a:!!t.active, f:!!t.failed});
+  const el = document.getElementById("acct-name");
+  if(el && data) el.textContent = (data.displayName||"")+(data.playerLevel?` · Lv ${data.playerLevel}`:"");
+  renderStatusChips(); renderPlanner();
+  renderSidebar(document.getElementById("search").value);
+  renderPins();
+}
+function renderStatusChips(){
+  const w = document.getElementById("statuschips");
+  if(!QSTAT){ w.classList.remove("on"); w.innerHTML=""; return; }
+  w.classList.add("on");
+  const chips = [["","Alle questen"],["avail","🎯 Beschikbaar"],["done","✅ Klaar"],["failed","✖ Gemist"],["locked","🔒 Vergrendeld"]];
+  w.innerHTML = "";
+  for(const [v,lab] of chips){
+    const b = document.createElement("button");
+    b.className = "schip"+((STATUS_FILTER||"")===v?" on":"");
+    b.textContent = lab;
+    b.addEventListener("click", ()=>{
+      STATUS_FILTER = STATUS_FILTER===v ? null : (v||null);
+      renderStatusChips(); renderPlanner();
+      renderSidebar(document.getElementById("search").value); renderPins();
+    });
+    w.appendChild(b);
+  }
+}
+function renderPlanner(){
+  const w = document.getElementById("planner");
+  if(!QSTAT){ w.classList.remove("on"); w.innerHTML=""; return; }
+  const avail = D.quests.filter(q=>qStatus(q)==="avail");
+  w.classList.add("on");
+  if(!avail.length){
+    w.innerHTML = `<b>📋 Raid-planner</b><br><span style="color:var(--muted)">Geen questen op deze map beschikbaar.</span>`;
+    return;
+  }
+  let html = `<b>📋 Raid-planner — ${avail.length} beschikbaar op ${MD.n}</b>`;
+  for(const q of avail.slice().sort((a,b)=>a.name.localeCompare(b.name)).slice(0,8)){
+    const nLocs = q.objectives.reduce((s,o)=>s+o.locations.length,0);
+    html += `<div class="pl-row" data-q="${q.id}"><span>${q.name}</span><span class="pl-t">${q.trader}${nLocs?` · ${nLocs}📍`:""}</span></div>`;
+  }
+  if(avail.length>8) html += `<div style="color:var(--muted);font-size:11px">+ ${avail.length-8} meer…</div>`;
+  w.innerHTML = html;
+  for(const row of w.querySelectorAll(".pl-row"))
+    row.addEventListener("click", ()=>{
+      const q = D.quests.find(x=>x.id===row.dataset.q);
+      if(q) selectQuest(q);
+    });
+}
+function acctMsg(t, cls){ const m=document.getElementById("acct-msg"); m.textContent=t||""; m.className=cls||""; }
+async function ttFetch(fresh){
+  const tok = localStorage.getItem(TQ_TOK);
+  if(!tok) return;
+  if(!fresh){
+    try{
+      const cache = JSON.parse(localStorage.getItem(TQ_PROG)||"null");
+      if(cache && Date.now()-cache.ts < TQ_TTL){ applyProg(cache.data); return; }
+    }catch(e){}
+  }
+  acctMsg("Bezig…");
+  try{
+    const r = await fetch("https://api.tarkovtracker.org/progress",{
+      headers:{Authorization:"Bearer "+tok}
+    });
+    if(r.status===401||r.status===403){
+      acctMsg("Token geweigerd — controleer of hij van tarkovtracker.org is (niet .io) en lees-rechten heeft.","err");
+      return;
+    }
+    if(r.status===429){ acctMsg("Daglijsche limiet van de API bereikt — probeer morgen.","err"); return; }
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j = await r.json();
+    if(!j||!j.data) throw new Error("onverwacht antwoord");
+    localStorage.setItem(TQ_PROG, JSON.stringify({ts:Date.now(),data:j.data}));
+    acctMsg(j.data.displayName ? `Verbonden als ${j.data.displayName}` : "Verbonden!","ok");
+    applyProg(j.data);
+  }catch(e){
+    acctMsg("Ophalen mislukt: "+(e&&e.message||e)+"","err");
+  }
+}
+document.getElementById("acct-btn").addEventListener("click", ()=>{
+  const m = document.getElementById("acct-modal");
+  m.classList.toggle("on");
+  if(m.classList.contains("on")){
+    document.getElementById("acct-token").value = localStorage.getItem(TQ_TOK)||"";
+    acctMsg(QSTAT ? "Queststatus geladen." : (localStorage.getItem(TQ_TOK)?"Token opgeslagen — druk op Opslaan of Ververs.":""));
+  }
+});
+document.getElementById("acct-close").addEventListener("click", ()=>
+  document.getElementById("acct-modal").classList.remove("on"));
+document.getElementById("acct-save").addEventListener("click", ()=>{
+  const v = document.getElementById("acct-token").value.trim();
+  if(v) localStorage.setItem(TQ_TOK, v); else localStorage.removeItem(TQ_TOK);
+  localStorage.removeItem(TQ_PROG);
+  ttFetch(true);
+});
+document.getElementById("acct-refresh").addEventListener("click", ()=>ttFetch(true));
+document.getElementById("acct-out").addEventListener("click", ()=>{
+  localStorage.removeItem(TQ_TOK); localStorage.removeItem(TQ_PROG);
+  QSTAT = null; STATUS_FILTER = null;
+  document.getElementById("acct-name").textContent = "";
+  document.getElementById("acct-token").value = "";
+  renderStatusChips(); renderPlanner();
+  renderSidebar(document.getElementById("search").value); renderPins();
+  acctMsg("Uitgelogd.","ok");
+});
+(function(){
+  const cache = (()=>{ try{ return JSON.parse(localStorage.getItem(TQ_PROG)||"null"); }catch(e){ return null; } })();
+  if(cache && cache.data) applyProg(cache.data);
+  if(localStorage.getItem(TQ_TOK)) ttFetch(false);
+})();
 /* ---------- rendering ---------- */
 function applyTransform(){
   wrap.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
@@ -415,8 +619,9 @@ function renderPins(){
   if(!$("ly-pins").checked) return;
   for(const g of pinsForFloor(floor)){
     const col = TRADER_COLORS[g.items[0].q.trader] || "#888";
+    const st0 = qStatus(g.items[0].q);
     const el = document.createElement("div");
-    el.className = "pin" + (g.items.some(i=>i.q.id===selectedQuest) ? " pulse":"");
+    el.className = "pin st-"+st0 + (g.items.some(i=>i.q.id===selectedQuest) ? " pulse":"");
     el.style.left = g.x+"px"; el.style.top = g.y+"px";
     el.style.background = col;
     el.textContent = TYPE_ICON[g.items[0].o.type] || "❗";
@@ -442,6 +647,14 @@ function openPopup(g, el){
   for(const {q,o} of g.items){
     html += `<div class="obj"><span class="ic">${TYPE_ICON[o.type]||"❗"}</span><span>${nl(o.desc)}${o.count>1?` <b>×${o.count}</b>`:""}${o.optional?' <span class="opt">(optioneel)</span>':""}<br><span style="color:var(--muted);font-size:11px">${q.name}</span></span></div>`;
   }
+  let needHtml = "";
+  const seenN = new Set();
+  for(const {q} of g.items) for(const nd of q.need||[]){
+    const s = nd.n||nd.al; if(seenN.has(s)) continue; seenN.add(s);
+    const ic = nd.k==="key"?"🔑":nd.k==="bring"?"🎒":"⚙️";
+    needHtml += `<div class="need"><span>${ic}</span> ${nd.n||nd.al}${nd.c&&nd.c>1?` <b>×${nd.c}</b>`:""}${nd.k==="gear"&&nd.l?` <i style="color:var(--muted)">(${nd.l})</i>`:""}</div>`;
+  }
+  if(needHtml) html += `<div class="nhead">🎒 nodig hebt:</div>`+needHtml;
   html += `</div><div class="pw"><a href="${g.items[0].q.wiki}" target="_blank" rel="noreferrer">📖 Wiki: ${g.items[0].q.name}</a></div>`;
   popup.innerHTML = html;
   popup.style.left = g.x+"px";
@@ -506,6 +719,7 @@ function renderSidebar(filter){
   const fl = (filter||"").toLowerCase();
   const byTrader = {};
   for(const q of D.quests){
+    if(!statusMatch(q)) continue;
     if(fl && !q.name.toLowerCase().includes(fl)
        && !(q.objectives||[]).some(o=>(o.desc||"").toLowerCase().includes(fl))) continue;
     (byTrader[q.trader] = byTrader[q.trader]||[]).push(q);
@@ -518,10 +732,11 @@ function renderSidebar(filter){
     list.appendChild(g);
     for(const q of byTrader[t].sort((a,b)=>a.name.localeCompare(b.name))){
       const row = document.createElement("div");
-      row.className = "qrow"+(q.id===selectedQuest?" active":"");
+      row.className = "qrow st-"+qStatus(q)+(q.id===selectedQuest?" active":"");
       const nLocs = q.objectives.reduce((s,o)=>s+o.locations.length,0);
+      const stIc = {done:"✅",failed:"✖",avail:"🎯",locked:"🔒"}[qStatus(q)]||"";
       row.innerHTML = `<span class="qdot" style="background:${TRADER_COLORS[t]||'#888'}"></span>
-        <span class="qname">${q.name}</span>
+        <span class="qname">${stIc?`<span class="stic">${stIc}</span>`:""}${q.name}</span>
         <span class="qmeta">${q.kappa?'<span class="kappa">★</span> ':""}Lv ${q.minLevel??"?"}${nLocs?` · ${nLocs}📍`:""}</span>`;
       row.addEventListener("click", ()=>selectQuest(q));
       list.appendChild(row);
