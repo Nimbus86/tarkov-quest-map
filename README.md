@@ -23,8 +23,3 @@ The Labyrinth · Lighthouse · Reserve · Shoreline · Terminal · Woods
 ## Eigen website?
 Gewoon mappen clonen en `index.html` openen, of GitHub Pages aanzetten op de `main`-branch.
 
-## Account-sync & raid-planner
-- Klik op **🔗 Account** en plak een API-token van **tarkovtracker.org** (Settings → API Tokens, lees-rechten). Let op: .io-tokens werken niet.
-- Het token blijft in je browser (localStorage) en gaat alleen naar api.tarkovtracker.org.
-- queststatus op de kaart: 🎯 beschikbaar · ✅ klaar · ✖ gemist · 🔒 vergrendeld + filteren.
-- Raid-planner toont beschikbare questen op deze map; popups tonen wat je nodig hebt (sleutels/items).
