@@ -329,6 +329,8 @@ const D = {
   pois: MD.pois||[]
 };
 const MW = MD.w, MH = MD.h;
+document.getElementById("floorimg").style.width = MW+"px"; document.getElementById("floorimg").style.height = MH+"px";
+document.querySelectorAll(".layer").forEach(l=>{l.style.width=MW+"px"; l.style.height=MH+"px";});
 const IMG = {}; MD.floors.forEach(f=>IMG[f.id]=f.file);
 const FLOOR_RANGE = {Basement:[-1e4,-1],Ground_Floor:[-1,3],Second_Floor:[3,6],Third_Floor:[6,1e4]};
 const FR = (mid==="factory") ? FLOOR_RANGE : null;
