@@ -52,11 +52,11 @@
   #viewport.dragging{cursor:grabbing}
   #mapwrap{position:absolute; transform-origin:0 0; will-change:transform}
   #mapwrap img{
-    position:absolute; left:0; top:0; width:2408px; height:2600px;
+    position:absolute; left:0; top:0;
     image-rendering:auto; user-select:none; -webkit-user-drag:none; pointer-events:none;
     filter:saturate(1.05) contrast(1.02);
   }
-  .layer{position:absolute; left:0; top:0; width:2408px; height:2600px; pointer-events:none}
+  .layer{position:absolute; left:0; top:0; pointer-events:none}
   /* pins */
   .pin{
     position:absolute; width:26px; height:26px; margin-left:-13px; margin-top:-26px;
@@ -214,7 +214,7 @@
     </div>
     <div id="hint">Sleep = verschuiven · Scroll = zoomen · Klik een pin voor questdetails</div>
   </div>
-<script src="data.js"></script>
+<script src="data.js?v=3"></script>
 <script>
 "use strict";
 const TRADER_COLORS = {

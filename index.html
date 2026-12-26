@@ -30,7 +30,7 @@
     Questdata: tarkov.dev / TarkovTracker (MIT) · <a href="https://escapefromtarkov.fandom.com/wiki/Quests" target="_blank" rel="noreferrer">EFT Wiki</a><br>
     Map CC BY-NC-SA 4.0 — niet-commercieel · Gebruik gerust, met credit.
   </footer>
-<script src="data.js"></script>
+<script src="data.js?v=3"></script>
 <script>
 "use strict";
 const M = window.TQMAPS;
@@ -39,7 +39,7 @@ for(const id of M.order){
   const m = M.maps[id];
   const nq = m.quests.length;
   const a = document.createElement("a");
-  a.className = "card"; a.href = "map.html?map=" + encodeURIComponent(id);
+  a.className = "card"; a.href = "map.html?map=" + encodeURIComponent(id) + "&v=3";
   a.innerHTML = `<span class="emo">${m.e}</span>
     <div class="nm">${m.n}</div>
     <div class="meta">${nq} ${nq===1?"quest":"questen"} · ${m.floors.length} verdieping${m.floors.length===1?"":"s"}${m.extracts.length?` · ${m.extracts.length} exfil${m.extracts.length===1?"":"s"}`:""}</div>`;
